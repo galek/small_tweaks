@@ -14,8 +14,8 @@ $hwIds = @()
 foreach ($dev in $targetDevices) {
     $ids = (Get-PnpDeviceProperty -InstanceId $dev.InstanceId -KeyName "DEVPKEY_Device_HardwareIds" -ErrorAction SilentlyContinue).Data
     if ($ids) {
-        # Take the most specific Hardware ID (first line, with REV)
-        $hwIds += $ids[0]
+        # Take the most specific Hardware ID (last line, usually with REV)
+        $hwIds += $ids[-1]
     }
 }
 $hwIds = $hwIds | Select-Object -Unique
@@ -53,6 +53,8 @@ Start-Service -Name "bits", "wuauserv" -ErrorAction SilentlyContinue
 
 Write-Host "Done. Chipset and Intel MEI drivers are now locked against any updates." -ForegroundColor Green
 
+# Apply policy immediately (otherwise it takes effect on next device install / reboot)
+gpupdate /target:computer /force | Out-Null
 
 # UNLOCK
 #Set-ItemProperty -Path "HKLM:\SOFTWARE\Policies\Microsoft\Windows\DeviceInstall\Restrictions" -Name "DenyDeviceIDs" -Value 0 -Type DWord -Force

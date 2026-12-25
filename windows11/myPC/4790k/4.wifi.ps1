@@ -19,8 +19,7 @@ if ($adapter) {
 
     # 5. Запрещаем Windows отключать адаптер для экономии энергии
     Set-NetAdapterPowerManagement -Name $name -AllowComputerToTurnOffDevice Disabled -ErrorAction SilentlyContinue
-    Disable-NetAdapterPowerManagement -Name "Беспроводная сеть"
-
+    Disable-NetAdapterPowerManagement -Name $name -ErrorAction SilentlyContinue
 
     # Перезапускаем адаптер для применения параметров
     Restart-NetAdapter -Name $name

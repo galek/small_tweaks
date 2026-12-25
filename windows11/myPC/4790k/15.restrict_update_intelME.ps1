@@ -19,14 +19,27 @@ New-Item -Path $denyPath -Force | Out-Null
 New-ItemProperty -Path $regPath -Name "DenyDeviceIDs" -Value 1 -PropertyType DWord -Force | Out-Null
 New-ItemProperty -Path $regPath -Name "DenyDeviceIDsRetroactive" -Value 0 -PropertyType DWord -Force | Out-Null
 
+# Merge with existing DenyDeviceIDs entries (do not overwrite what 12.* already wrote)
+$existing = @()
+if (Test-Path $denyPath) {
+    $existing = (Get-Item -Path $denyPath).Property | ForEach-Object {
+        (Get-ItemProperty -Path $denyPath -Name $_).$_
+    }
+}
+$allIds = @($existing + $hwIds) | Select-Object -Unique
+
+# Rewrite the key with the merged, deduplicated set
+Get-Item -Path $denyPath | Select-Object -ExpandProperty Property | ForEach-Object {
+    Remove-ItemProperty -Path $denyPath -Name $_ -ErrorAction SilentlyContinue
+}
 $i = 1
-foreach ($id in $hwIds) {
+foreach ($id in $allIds) {
     New-ItemProperty -Path $denyPath -Name "$i" -Value $id -PropertyType String -Force | Out-Null
     $i++
 }
 
 Write-Host "Blocked driver updates for: $($dev.FriendlyName)" -ForegroundColor Green
-$hwIds
+$allIds
 
 
 # enable drivers update
